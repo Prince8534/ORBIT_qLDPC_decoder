@@ -1,0 +1,14 @@
+*.exe
+*.o
+*.a
+obj_*/
+e2_data/
+zcu104_*_reports/
+__pycache__/
+*.pyc
+.Xil/
+*.jou
+*.log
+*.pb
+*.dcp
+*.bit
