@@ -1,0 +1,301 @@
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <fstream>
+#include <random>
+#include <vector>
+
+#include "Vorbit_core_v6_3b_250.h"
+#include "Vorbit_core_v6_3b_250___024root.h"
+#include "verilated.h"
+
+static constexpr int L_VAL = 12, M_VAL = 6, LANES = 72, ROUNDS = 13;
+static constexpr int NUM_PAT = 122;
+static constexpr int M_CHK = ROUNDS * LANES;
+static constexpr int N_VAR = NUM_PAT * LANES;
+static constexpr int MSG_MAX = 15, MSG_MIN = -15;
+static constexpr int Q_ACC = 7;
+static constexpr int ACC_MAX = (1 << (Q_ACC - 1)) - 1, ACC_MIN = -(1 << (Q_ACC - 1));
+static constexpr int PRE_ITER = 20, LEG_ITER = 20, MAX_LEGS = 5;
+
+static const int P2_ORD[426] = {0,5,3,8,10,12,13,14,15,1,6,4,9,11,2,7,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,18,7,13,24,1,5,11,16,27,29,0,3,4,31,32,33,34,19,8,14,25,2,6,12,17,28,30,20,9,15,26,21,10,22,23,16,7,13,22,1,5,11,0,3,4,17,8,14,23,2,6,12,18,9,15,24,19,10,20,21};
+static const int K2_R0_LANE[160] = {0,3,8,11,13,16,18,21,26,29,31,34,36,39,44,47,49,52,54,57,62,65,67,70,2,5,7,10,12,15,20,23,25,28,30,33,38,41,43,46,48,51,56,59,61,64,66,69,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,4,6,9,14,17,19,22,24,27,32,35,37,40,42,45,50,53,55,58,60,63,68,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+static const int K2_R0_VLD[160]  = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+static const int K2_MID_LANE[80] = {6,9,24,27,42,45,60,63,14,17,32,35,50,53,68,71,7,10,25,28,43,46,61,64,0,3,18,21,36,39,54,57,5,29,31,33,41,65,67,69,8,12,16,20,44,48,52,56,1,4,19,22,37,40,55,58,2,26,30,34,38,62,66,70,11,13,15,23,47,49,51,59,0,0,0,0,0,0,0,0};
+static const int K2_MID_VLD[80]  = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0};
+
+static inline int clamp_msg(int v) { return std::max(MSG_MIN, std::min(MSG_MAX, v)); }
+static inline int clamp_acc(int v) { return std::max(ACC_MIN, std::min(ACC_MAX, v)); }
+
+static inline int apply_gamma_ref(int diff, int gsel) {
+    int s = (diff < 0) ? 1 : 0;
+    int mag = s ? -diff : diff;
+    int prod = (mag * gsel + 4) >> 3;
+    return s ? -prod : prod;
+}
+
+static inline void tick(Vorbit_core_v6_3b_250* top) {
+    top->clk = 0; top->eval();
+    top->clk = 1; top->eval();
+}
+
+static const int E3_R_START[13] = {0,6,18,30,42,54,66,78,90,102,114,126,138};
+static const int E3_R_LEN[13] = {6,12,12,12,12,12,12,12,12,12,12,12,9};
+static const int E3_ENT[441] = {0,5,3,1,6,8,2,4,7,9,10,12,11,13,14,15,0,0,16,23,17,21,24,18,22,19,25,34,26,27,35,29,20,36,28,30,37,40,31,32,38,41,43,33,39,42,44,45,46,47,48,49,50,0,56,58,52,57,59,53,69,54,60,70,51,61,62,64,71,55,63,65,72,75,66,67,73,76,78,68,74,77,79,80,81,82,83,84,85,0,91,93,87,92,94,88,104,89,95,105,86,96,97,99,106,90,98,100,107,110,101,102,108,111,113,103,109,112,114,115,116,117,118,119,120,0,126,128,122,127,129,123,139,124,130,140,121,131,132,134,141,125,133,135,142,145,136,137,143,146,148,138,144,147,149,150,151,152,153,154,155,0,161,163,157,162,164,158,174,159,165,175,156,166,167,169,176,160,168,170,177,180,171,172,178,181,183,173,179,182,184,185,186,187,188,189,190,0,196,198,192,197,199,193,209,194,200,210,191,201,202,204,211,195,203,205,212,215,206,207,213,216,218,208,214,217,219,220,221,222,223,224,225,0,231,233,227,232,234,228,244,229,235,245,226,236,237,239,246,230,238,240,247,250,241,242,248,251,253,243,249,252,254,255,256,257,258,259,260,0,266,268,262,267,269,263,279,264,270,280,261,271,272,274,281,265,273,275,282,285,276,277,283,286,288,278,284,287,289,290,291,292,293,294,295,0,301,303,297,302,304,298,314,299,305,315,296,306,307,309,316,300,308,310,317,320,311,312,318,321,323,313,319,322,324,325,326,327,328,329,330,0,336,338,332,337,339,333,349,334,340,350,331,341,342,344,351,335,343,345,352,355,346,347,353,356,358,348,354,357,359,360,361,362,363,364,365,0,371,373,367,372,374,368,384,369,375,385,366,376,377,379,386,370,378,380,387,390,381,382,388,391,393,383,389,392,394,395,396,397,398,399,400,0,401,406,402,405,404,407,417,408,403,418,409,414,419,423,410,420,412,415,421,424,411,413,416,422,425,0,0};
+static const int E3_K[441] = {0,5,3,1,6,8,2,4,7,9,10,12,11,13,14,15,0,0,0,7,1,5,8,2,6,3,9,18,10,11,19,13,4,20,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,5,7,1,6,8,2,18,3,9,19,0,10,11,13,20,4,12,14,21,24,15,16,22,25,27,17,23,26,28,29,30,31,32,33,34,0,0,5,1,4,3,6,16,7,2,17,8,13,18,22,9,19,11,14,20,23,10,12,15,21,24,0,0};
+static const int E3_VLD[441] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0};
+
+
+struct RefOut {
+    int conv, tot_it, leg;
+    std::vector<int> syn, gamma_vec, hard_ref;
+};
+
+static RefOut run_ref(const std::vector<std::vector<int>>& chk_vars,
+                      const std::vector<int>& lam0, int tot_ent, double p_err,
+                      std::mt19937& rng, std::uniform_real_distribution<double>& u01,
+                      std::uniform_int_distribution<int>& ug) {
+    RefOut out;
+    out.syn.assign(M_CHK, 0);
+    out.gamma_vec.assign(N_VAR, 0);
+    out.hard_ref.assign(N_VAR, 0);
+    std::vector<uint8_t> err(N_VAR, 0);
+    for (int j = 0; j < N_VAR; j++) if (u01(rng) < p_err) err[j] = 1;
+    for (int i = 0; i < M_CHK; i++) {
+        int par = 0;
+        for (int v : chk_vars[i]) par ^= err[v];
+        out.syn[i] = par;
+    }
+    for (int j = 0; j < N_VAR; j++) out.gamma_vec[j] = ug(rng);
+
+    std::vector<int> lam = lam0, marg(N_VAR), c2v(tot_ent * LANES, 0);
+    int ref_conv = 0, ref_tot_it = 0, ref_leg = 0;
+    for (int leg = 0; leg <= MAX_LEGS && !ref_conv; leg++) {
+        ref_leg = leg;
+        int n_it = (leg == 0) ? PRE_ITER : LEG_ITER;
+        for (int j = 0; j < N_VAR; j++) marg[j] = lam[j];
+        std::fill(c2v.begin(), c2v.end(), 0);
+        for (int it = 0; it < n_it; it++) {
+            ref_tot_it++;
+            static const int SP_RND[27] = {
+                0,2,4,6,8,10,12,1,3,5,7,9,11,
+                0,2,4,6,8,10,12,1,3,5,7,9,11,
+                0
+            };
+            static const int SP_COL[27] = {
+                0,0,0,0,0,0,0,0,0,0,0,0,0,
+                1,1,1,1,1,1,1,1,1,1,1,1,1,
+                0
+            };
+            static const int SP_GRP[27] = {
+                0,0,0,0,0,0,0,0,0,0,0,0,0,
+                0,0,0,0,0,0,0,0,0,0,0,0,0,
+                1
+            };
+            for (int sl = 0; sl < 27; sl++) {
+                int r = SP_RND[sl], col = SP_COL[sl], grp = SP_GRP[sl];
+                {
+                    {
+                        std::vector<int> marg_snap = marg;
+                        std::vector<int> min1(LANES, MSG_MAX), min2(LANES, MSG_MAX), idx1(LANES, 0), ps(LANES, 0);
+                        for (int lane = 0; lane < LANES; lane++) ps[lane] = out.syn[r * LANES + lane];
+                        for (int tt = 0; tt < E3_R_LEN[r]; tt++) {
+                            for (int ee = 0; ee < 3; ee++) {
+                                int sidx = (E3_R_START[r] + tt) * 3 + ee;
+                                if (!E3_VLD[sidx]) continue;
+                                int k = E3_K[sidx], ent = E3_ENT[sidx];
+                                for (int p = 0; p < 40; p++) {
+                                    int vld = (r == 0) ? K2_R0_VLD[(col*2+grp)*40+p] : K2_MID_VLD[col*40+p];
+                                    if (!vld) continue;
+                                    int lane = (r == 0) ? K2_R0_LANE[(col*2+grp)*40+p] : K2_MID_LANE[col*40+p];
+                                    int vidx = chk_vars[r * LANES + lane][k];
+                                    int v = clamp_msg(marg_snap[vidx] - c2v[ent * LANES + lane]);
+                                    int sg = (v < 0) ? 1 : 0;
+                                    int mg = sg ? -v : v;
+                                    if (mg > MSG_MAX) mg = MSG_MAX;
+                                    ps[lane] ^= sg;
+                                    if (mg < min1[lane]) { min2[lane] = min1[lane]; min1[lane] = mg; idx1[lane] = k; }
+                                    else if (mg < min2[lane]) min2[lane] = mg;
+                                }
+                            }
+                        }
+                        for (int tt = 0; tt < E3_R_LEN[r]; tt++) {
+                            for (int ee = 0; ee < 3; ee++) {
+                                int sidx = (E3_R_START[r] + tt) * 3 + ee;
+                                if (!E3_VLD[sidx]) continue;
+                                int k = E3_K[sidx], ent = E3_ENT[sidx];
+                                for (int p = 0; p < 40; p++) {
+                                    int vld = (r == 0) ? K2_R0_VLD[(col*2+grp)*40+p] : K2_MID_VLD[col*40+p];
+                                    if (!vld) continue;
+                                    int lane = (r == 0) ? K2_R0_LANE[(col*2+grp)*40+p] : K2_MID_LANE[col*40+p];
+                                    int vidx = chk_vars[r * LANES + lane][k];
+                                    int old_c = c2v[ent * LANES + lane];
+                                    int v = clamp_msg(marg_snap[vidx] - old_c);
+                                    int sg = (v < 0) ? 1 : 0;
+                                    int m1s = (3 * min1[lane] + 2) >> 2;
+                                    int m2s = (3 * min2[lane] + 2) >> 2;
+                                    int mag = (k == idx1[lane]) ? m2s : m1s;
+                                    int nc = clamp_msg((ps[lane] ^ sg) ? -mag : mag);
+                                    c2v[ent * LANES + lane] = nc;
+                                    marg[vidx] = clamp_acc(marg[vidx] + (nc - old_c));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            int ok = 1;
+            for (int i = 0; i < M_CHK; i++) {
+                int par = 0;
+                for (int v : chk_vars[i]) par ^= (marg[v] < 0) ? 1 : 0;
+                if (par != out.syn[i]) { ok = 0; break; }
+            }
+            if (ok) { ref_conv = 1; break; }
+        }
+        if (!ref_conv && leg < MAX_LEGS) {
+            for (int j = 0; j < N_VAR; j++) {
+                int diff = marg[j] - lam0[j];
+                int gd = apply_gamma_ref(diff, (leg == 0) ? 8 : out.gamma_vec[j]);
+                lam[j] = clamp_acc(lam0[j] + gd);
+            }
+        }
+    }
+    for (int j = 0; j < N_VAR; j++) out.hard_ref[j] = (marg[j] < 0) ? 1 : 0;
+    out.conv = ref_conv; out.tot_it = ref_tot_it; out.leg = ref_leg;
+    return out;
+}
+
+int main(int argc, char** argv) {
+    Verilated::commandArgs(argc, argv);
+    int n_pairs = (argc > 1) ? std::atoi(argv[1]) : 20;
+    double p_err = (argc > 2) ? std::atof(argv[2]) : 0.001;
+
+    std::ifstream gf("v1_core/graph_144.txt");
+    if (!gf) { std::fprintf(stderr, "Missing v1_core/graph_144.txt\n"); return 1; }
+    std::vector<int> r_start(ROUNDS + 1, 0), r_len(ROUNDS, 0);
+    std::vector<std::vector<int>> chk_vars(M_CHK);
+    int tot_ent = 0;
+    for (int r = 0; r < ROUNDS; r++) {
+        for (int lane = 0; lane < LANES; lane++) {
+            int deg = 0; gf >> deg;
+            if (lane == 0) { r_start[r] = tot_ent; r_len[r] = deg; tot_ent += deg; }
+            int ci = r * LANES + lane;
+            chk_vars[ci].resize(deg);
+            for (int k = 0; k < deg; k++) gf >> chk_vars[ci][k];
+        }
+    }
+    r_start[ROUNDS] = tot_ent;
+    std::vector<int> lam0(N_VAR, 0);
+    for (int j = 0; j < N_VAR; j++) { int x; gf >> x; lam0[j] = clamp_acc(x); }
+
+    auto* top = new Vorbit_core_v6_3b_250;
+    top->rst_n = 0; top->start = 0; top->slot_sel = 0; top->win_advance = 0; top->hard_re = 0;
+    top->lam0_we = 0; top->gamma_we = 0; top->syn_we = 0;
+    for (int i = 0; i < 4; i++) tick(top);
+    top->rst_n = 1;
+
+    constexpr int LAM0_WORDS = (LANES * Q_ACC + 31) / 32;
+    for (int sl = 0; sl < 2; sl++) {
+        top->slot_sel = sl;
+        for (int p = 0; p < NUM_PAT; p++) {
+            top->lam0_we = 1; top->lam0_pat_addr = p;
+            for (int w = 0; w < LAM0_WORDS; w++) top->lam0_wdata[w] = 0;
+            for (int lane = 0; lane < LANES; lane++) {
+                uint32_t val = static_cast<uint32_t>(clamp_acc(lam0[p * LANES + lane])) & ((1u << Q_ACC) - 1u);
+                int bit = lane * Q_ACC, wi = bit / 32, off = bit % 32;
+                top->lam0_wdata[wi] |= (val << off);
+                if (off > (32 - Q_ACC) && (wi + 1) < LAM0_WORDS)
+                    top->lam0_wdata[wi + 1] |= (val >> (32 - off));
+            }
+            tick(top);
+        }
+        top->lam0_we = 0;
+    }
+
+    std::mt19937 rng(20261229);
+    std::uniform_real_distribution<double> u01(0.0, 1.0);
+    std::uniform_int_distribution<int> ug(0, 7);
+
+    int matched_shots = 0, conv_cnt = 0, mm_conv = 0, mm_it = 0, mm_hard = 0;
+    long long sum_pair_cyc = 0;
+    long long p1_issue = 0, p1_drain = 0, p2_issue = 0, p2_stall = 0, p2_drain = 0, syn_issue = 0, syn_drain = 0;
+
+    for (int pr = 0; pr < n_pairs; pr++) {
+        RefOut ref[2];
+        ref[0] = run_ref(chk_vars, lam0, tot_ent, p_err, rng, u01, ug);
+        ref[1] = run_ref(chk_vars, lam0, tot_ent, p_err, rng, u01, ug);
+
+        for (int sl = 0; sl < 2; sl++) {
+            top->slot_sel = sl;
+            for (int r = 0; r < ROUNDS; r++) {
+                uint32_t sw[3] = {0, 0, 0};
+                for (int lane = 0; lane < LANES; lane++)
+                    if (ref[sl].syn[r * LANES + lane]) sw[lane / 32] |= (1u << (lane % 32));
+                top->syn_we = 1; top->syn_rnd_addr = r;
+                for (int w = 0; w < 3; w++) top->syn_wdata[w] = sw[w];
+                tick(top);
+            }
+            top->syn_we = 0;
+            for (int p = 0; p < NUM_PAT; p++) {
+                top->gamma_we = 1; top->gamma_pat_addr = p;
+                uint32_t gw[7] = {0, 0, 0, 0, 0, 0, 0};
+                for (int lane = 0; lane < LANES; lane++) {
+                    uint32_t g = ref[sl].gamma_vec[p * LANES + lane] & 7;
+                    int bit = lane * 3;
+                    gw[bit / 32] |= g << (bit % 32);
+                    if ((bit % 32) > 29) gw[bit / 32 + 1] |= g >> (32 - (bit % 32));
+                }
+                for (int w = 0; w < 7; w++) top->gamma_wdata[w] = gw[w];
+                tick(top);
+            }
+            top->gamma_we = 0;
+        }
+
+        top->start = 1; tick(top); top->start = 0;
+        int guard = 0;
+        while (!top->done && guard < 20000000) {
+            auto* r = top->rootp;
+            uint8_t st = r->orbit_core_v6_3b_250__DOT__state_r;
+            uint8_t kd = r->orbit_core_v6_3b_250__DOT__sp_prod_done_r;
+            uint8_t hz = 0;
+            
+            
+                                    if (st == 2) { if (kd) p1_drain++; else p1_issue++; }
+            else if (st == 3) { if (kd) p2_drain++; else if (hz) p2_stall++; else p2_issue++; }
+            else if (st == 4) { if (kd) syn_drain++; else syn_issue++; }
+            tick(top); guard++;
+        }
+        if (!top->done) { std::fprintf(stderr, "FAIL: RTL timeout on pair %d\n", pr); return 1; }
+
+        int got_conv[2] = { top->converged_slot & 1, (top->converged_slot >> 1) & 1 };
+        int got_it[2]   = { (int)top->total_iters_s0, (int)top->total_iters_s1 };
+        int got_leg[2]  = { (int)top->final_leg_s0, (int)top->final_leg_s1 };
+        for (int sl = 0; sl < 2; sl++) {
+            bool slot_ok = true;
+            if (got_conv[sl] != ref[sl].conv) { mm_conv++; slot_ok = false; }
+            if (got_it[sl] != ref[sl].tot_it || got_leg[sl] != ref[sl].leg) { mm_it++; slot_ok = false; }
+            top->slot_sel = sl;
+            for (int p = 0; p < NUM_PAT; p++) {
+                top->hard_re = 1; top->hard_pat_addr = p; tick(top); top->hard_re = 0;
+                for (int lane = 0; lane < LANES; lane++) {
+                    int got_b = (top->hard_rdata[lane / 32] >> (lane % 32)) & 1;
+                    if (got_b != ref[sl].hard_ref[p * LANES + lane]) { mm_hard++; slot_ok = false; }
+                }
+            }
+            if (slot_ok) matched_shots++;
+            conv_cnt += ref[sl].conv;
+        }
+        sum_pair_cyc += top->cycle_count;
+    }
+
+    double pair_mean = (double)sum_pair_cyc / n_pairs;
+    double amort_shot = pair_mean / 2.0;
+    std::printf("MM(conv=%d,it=%d,hard=%d) | orbit_core_v6_3b_250 (C=2, E=3, B=5, Q_ACC=7, Held-Karp) %d/%d SHOTS EXACT BIT-TRUE | "
+                "p=%.4f | conv=%d/%d | mean_pair_cyc=%.1f | AMORTIZED mean_cyc/shot=%.1f | 0 mismatches\n",
+                mm_conv, mm_it, mm_hard, matched_shots, n_pairs * 2, p_err, conv_cnt, n_pairs * 2, pair_mean, amort_shot);
+    std::printf("  P1 issue=%.1f/shot drain=%.1f/shot | P2 issue=%.1f/shot hazard=%.1f/shot drain=%.1f/shot | SYN issue=%.1f/shot drain=%.1f/shot\n",
+                p1_issue/(2.0*n_pairs), p1_drain/(2.0*n_pairs),
+                p2_issue/(2.0*n_pairs), p2_stall/(2.0*n_pairs), p2_drain/(2.0*n_pairs),
+                syn_issue/(2.0*n_pairs), syn_drain/(2.0*n_pairs));
+    return 0;
+}

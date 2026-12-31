@@ -1,0 +1,357 @@
+// ============================================================================
+// orbit_5gnr_gate_omp.cpp
+// C++ gate for 5G NR / IEEE 802.11ay microarchitectural tricks on exact
+// ORBIT v6_3b_250 arithmetic (M3_rndboth_m15_q7 & M6_rndboth_m31_q8):
+//   - base       : alpha=0.75 rnd-both (matches paper_ler_bb144.csv)
+//   - scms       : Self-Corrected Min-Sum (erase v_n=0 on sign flip, no double-erase)
+//   - adap_a     : 2-regime alpha (0.75 leg 0 -> 0.625 leg >= 1)
+//   - oms_leg1   : 2-regime alpha=0.75 leg 0 -> OMS(offset=1) leg >= 1
+//   - scms_adap  : SCMS + 2-regime alpha (0.75 -> 0.625)
+//
+// Also tracks mean_legs (number of leg >= 1 restarts/shot) to quantify exact
+// cycle savings of #1 (ST_INIT_PIPE 147->122 implicit zero-init) and #4
+// (overlapped leg transition).
+//
+// Compile:
+//   g++ -O3 -std=c++17 -fopenmp -march=native orbit_5gnr_gate_omp.cpp -o orbit_5gnr_gate_omp
+// ============================================================================
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+struct Rng {
+    uint64_t state;
+    explicit Rng(uint64_t seed) : state(seed) {}
+    inline uint64_t next_u64() {
+        uint64_t z = (state += 0x9E3779B97F4A7C15ULL);
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+        return z ^ (z >> 31);
+    }
+    inline double next_double() {
+        return (next_u64() >> 11) * (1.0 / 9007199254740992.0);
+    }
+};
+
+static inline uint64_t hash_shot(uint64_t base, uint64_t shot_id) {
+    uint64_t z = base ^ (shot_id * 0x9E3779B97F4A7C15ULL);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31);
+}
+
+static inline int32_t clamp_signed(int32_t v, int bits) {
+    int32_t qmax = (1 << (bits - 1)) - 1;
+    int32_t qmin = -(1 << (bits - 1));
+    if (v > qmax) return qmax;
+    if (v < qmin) return qmin;
+    return v;
+}
+
+static inline int32_t to_fixed(double x, int frac_bits, int bits) {
+    double scale = static_cast<double>(1 << frac_bits);
+    return clamp_signed(static_cast<int32_t>(std::llround(x * scale)), bits);
+}
+
+static inline int32_t scale_075_rnd(int32_t m) { return (3 * m + 2) >> 2; }
+static inline int32_t scale_0625_rnd(int32_t m) { return (5 * m + 4) >> 3; }
+
+static inline int32_t apply_gamma_rtl(int32_t diff, int gs) {
+    bool s = (diff < 0);
+    int32_t mag = s ? -diff : diff;
+    int32_t prod = (mag * gs + 4) >> 3;
+    return s ? -prod : prod;
+}
+
+static void wilson_ci95(uint64_t k, uint64_t n, double& lo, double& hi) {
+    if (n == 0) { lo = 0.0; hi = 1.0; return; }
+    const double z = 1.959963984540054;
+    double p = static_cast<double>(k) / static_cast<double>(n);
+    double z2 = z * z;
+    double denom = 1.0 + z2 / n;
+    double center = (p + z2 / (2.0 * n)) / denom;
+    double half = (z / denom) * std::sqrt((p * (1.0 - p) + z2 / (4.0 * n)) / n);
+    lo = std::max(0.0, center - half);
+    hi = std::min(1.0, center + half);
+}
+
+struct Prec {
+    const char* tag;
+    int q_msg, frac, q_acc;
+};
+
+struct Algo {
+    const char* tag;
+    bool use_scms;
+    bool adap_alpha; // 0.75 leg 0 -> 0.625 leg >= 1
+    bool oms_leg1;   // 0.75 leg 0 -> max(m-1, 0) leg >= 1
+};
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        std::cerr << "Usage: orbit_5gnr_gate_omp <dem_file> [--shots N] [--csv path]\n";
+        return 1;
+    }
+    std::string dem_file = argv[1];
+    uint64_t total_shots = 32768ULL;
+    std::string csv_out = "gate_5gnr_bb144.csv";
+    for (int i = 2; i < argc; i++) {
+        std::string a = argv[i];
+        if (a == "--shots" && i + 1 < argc) total_shots = std::stoull(argv[++i]);
+        else if (a == "--csv" && i + 1 < argc) csv_out = argv[++i];
+        else if (a == "--only_oms") total_shots = total_shots;
+    }
+
+    std::ifstream in(dem_file);
+    if (!in) { std::cerr << "Cannot open " << dem_file << "\n"; return 1; }
+    std::string tok; in >> tok;
+    int M, N, E, num_layers, k_obs, rounds, num_patterns = 0;
+    double p_phys;
+    if (tok == "V2") in >> M >> N >> E >> num_layers >> k_obs >> rounds >> num_patterns >> p_phys;
+    else { M = std::stoi(tok); in >> N >> E >> num_layers >> k_obs >> rounds >> p_phys; }
+
+    std::vector<double> probs(N), llr_init(N);
+    std::vector<uint64_t> obs_mask(N);
+    std::vector<int> pat_id(N, 0);
+    for (int j = 0; j < N; j++) in >> probs[j];
+    for (int j = 0; j < N; j++) in >> llr_init[j];
+    for (int j = 0; j < N; j++) in >> obs_mask[j];
+    if (tok == "V2") for (int j = 0; j < N; j++) in >> pat_id[j];
+
+    std::vector<int> chk_start(M + 1), edge_var(E), edge_chk(E);
+    for (int i = 0; i <= M; i++) in >> chk_start[i];
+    for (int e = 0; e < E; e++) in >> edge_var[e];
+    for (int e = 0; e < E; e++) in >> edge_chk[e];
+
+    std::vector<std::vector<int>> layers(num_layers);
+    for (int l = 0; l < num_layers; l++) {
+        int sz; in >> sz;
+        layers[l].resize(sz);
+        for (int k = 0; k < sz; k++) in >> layers[l][k];
+    }
+
+    std::vector<int> var_deg(N, 0);
+    for (int e = 0; e < E; e++) var_deg[edge_var[e]]++;
+    std::vector<int> var_start(N + 1, 0);
+    for (int j = 0; j < N; j++) var_start[j + 1] = var_start[j] + var_deg[j];
+    std::vector<int> var_chks(E, 0);
+    std::vector<int> cur = var_start;
+    for (int e = 0; e < E; e++) var_chks[cur[edge_var[e]]++] = edge_chk[e];
+
+    const Prec precs[2] = {
+        {"M3_m15_q7", 5, 1, 7},
+        {"M6_m31_q8", 6, 2, 8},
+    };
+    const Algo algos[2] = {
+        {"base",      false, false, false},
+        {"oms_leg1",  false, false, true},
+    };
+
+    const int PRE_ITER = 20, MAX_LEGS = 5, LEG_ITER = 20;
+    const int MAX_IT = PRE_ITER + MAX_LEGS * LEG_ITER;
+    const uint64_t BASE_NOISE_SEED = 0x20261223ULL;
+    const uint64_t BASE_DEC_SEED   = 0x77777777ULL;
+
+    bool write_hdr = false;
+    { std::ifstream cf(csv_out); write_hdr = !cf.good(); }
+    std::ofstream csv(csv_out, std::ios::app);
+    if (write_hdr) {
+        csv << "p,prec,algo,shots,errors,LER_round,CI95_low,CI95_high,mean_iter,mean_legs,p50,p90,p99,p999,elapsed_s\n";
+    }
+
+    std::cout << "=== 5G NR Microarch Gate (BB144 Stim DEM) | p=" << p_phys << " | N=" << total_shots << " ===\n";
+
+    for (const auto& pr : precs) {
+        int32_t msg_max = (1 << (pr.q_msg - 1)) - 1;
+        std::vector<int32_t> lam0_int(N);
+        for (int j = 0; j < N; j++) lam0_int[j] = to_fixed(llr_init[j], pr.frac, pr.q_acc);
+
+        for (const auto& al : algos) {
+            auto t0 = std::chrono::steady_clock::now();
+            uint64_t total_err = 0, sum_iter = 0, sum_legs = 0;
+            std::vector<uint64_t> iter_hist(MAX_IT + 1, 0);
+
+            #pragma omp parallel reduction(+:total_err,sum_iter,sum_legs)
+            {
+                std::vector<uint8_t> syn(M), par(M), hard(N);
+                // SCMS per-edge state: bit0 = prev_sign, bit1 = prev_erased, bit2 = init_done
+                std::vector<uint8_t> scms_st(E);
+                std::vector<int32_t> lam_i(N), marg_i(N), c2v_i(E), vn_buf(64);
+                std::vector<int> gamma_lvl(N);
+                std::vector<uint64_t> local_hist(MAX_IT + 1, 0);
+
+                #pragma omp for schedule(dynamic, 32)
+                for (uint64_t sid = 0; sid < total_shots; sid++) {
+                    Rng rng_n(hash_shot(BASE_NOISE_SEED, sid));
+                    Rng rng_d(hash_shot(BASE_DEC_SEED, sid));
+
+                    std::fill(syn.begin(), syn.end(), 0);
+                    uint64_t true_obs = 0;
+                    for (int j = 0; j < N; j++) {
+                        if (rng_n.next_double() < probs[j]) {
+                            true_obs ^= obs_mask[j];
+                            for (int c = var_start[j]; c < var_start[j + 1]; c++) syn[var_chks[c]] ^= 1;
+                        }
+                    }
+                    bool any_syn = false;
+                    for (int i = 0; i < M; i++) if (syn[i]) { any_syn = true; break; }
+                    if (!any_syn) {
+                        if (true_obs != 0) total_err++;
+                        local_hist[0]++;
+                        continue;
+                    }
+
+                    bool ok = false;
+                    int total_it = 0;
+                    int legs_started = 0;
+                    lam_i = lam0_int;
+
+                    for (int leg = 0; leg <= MAX_LEGS && !ok; leg++) {
+                        legs_started++;
+                        int n_it = (leg == 0) ? PRE_ITER : LEG_ITER;
+                        if (leg == 0) std::fill(gamma_lvl.begin(), gamma_lvl.end(), 8);
+                        else for (int j = 0; j < N; j++) gamma_lvl[j] = static_cast<int>(rng_d.next_u64() & 7);
+
+                        marg_i = lam_i;
+                        std::fill(c2v_i.begin(), c2v_i.end(), 0);
+                        if (al.use_scms) std::fill(scms_st.begin(), scms_st.end(), 0);
+
+                        for (int it = 0; it < n_it; it++) {
+                            total_it++;
+                            for (int l = 0; l < num_layers; l++) {
+                                for (int i : layers[l]) {
+                                    int st = chk_start[i], en = chk_start[i + 1];
+                                    int32_t min1 = msg_max, min2 = msg_max; int idx1 = st; int ps = syn[i] & 1;
+                                    int deg = en - st;
+                                    if ((int)vn_buf.size() < deg) vn_buf.resize(deg);
+
+                                    for (int e = st; e < en; e++) {
+                                        int32_t v = clamp_signed(marg_i[edge_var[e]] - c2v_i[e], pr.q_msg);
+                                        if (al.use_scms) {
+                                            uint8_t s = scms_st[e];
+                                            uint8_t prev_sg = s & 1;
+                                            uint8_t prev_er = (s >> 1) & 1;
+                                            uint8_t inited  = (s >> 2) & 1;
+                                            uint8_t cur_sg  = (v < 0) ? 1 : 0;
+                                            if (inited && !prev_er && v != 0 && cur_sg != prev_sg) {
+                                                v = 0;
+                                                scms_st[e] = uint8_t(4 | 2 | cur_sg);
+                                            } else {
+                                                scms_st[e] = uint8_t(4 | (v == 0 ? 0 : cur_sg));
+                                            }
+                                        }
+                                        vn_buf[e - st] = v;
+                                        int sg = (v < 0) ? 1 : 0;
+                                        int32_t mg = (v < 0) ? -v : v;
+                                        if (mg > msg_max) mg = msg_max;
+                                        ps ^= sg;
+                                        if (mg < min1) { min2 = min1; min1 = mg; idx1 = e; }
+                                        else if (mg < min2) min2 = mg;
+                                    }
+
+                                    int32_t m1s, m2s;
+                                    if (leg == 0 || (!al.adap_alpha && !al.oms_leg1)) {
+                                        m1s = scale_075_rnd(min1);
+                                        m2s = scale_075_rnd(min2);
+                                    } else if (al.adap_alpha) {
+                                        m1s = scale_0625_rnd(min1);
+                                        m2s = scale_0625_rnd(min2);
+                                    } else { // oms_leg1
+                                        m1s = (min1 > 1) ? (min1 - 1) : 0;
+                                        m2s = (min2 > 1) ? (min2 - 1) : 0;
+                                    }
+
+                                    for (int e = st; e < en; e++) {
+                                        int vidx = edge_var[e];
+                                        int32_t old_c = c2v_i[e];
+                                        int32_t v = vn_buf[e - st];
+                                        int sg = (v < 0) ? 1 : 0;
+                                        int32_t mag = (e == idx1) ? m2s : m1s;
+                                        int32_t nc = clamp_signed((ps ^ sg) ? -mag : mag, pr.q_msg);
+                                        c2v_i[e] = nc;
+                                        marg_i[vidx] = clamp_signed(marg_i[vidx] - old_c + nc, pr.q_acc);
+                                    }
+                                }
+                            }
+                            std::fill(par.begin(), par.end(), 0);
+                            for (int j = 0; j < N; j++) hard[j] = (marg_i[j] < 0) ? 1 : 0;
+                            for (int e = 0; e < E; e++) par[edge_chk[e]] ^= hard[edge_var[e]];
+                            bool match = true;
+                            for (int i = 0; i < M; i++) if (par[i] != syn[i]) { match = false; break; }
+                            if (match) { ok = true; break; }
+                        }
+
+                        if (!ok && leg < MAX_LEGS) {
+                            for (int j = 0; j < N; j++) {
+                                int32_t diff = marg_i[j] - lam0_int[j];
+                                int32_t gd = apply_gamma_rtl(diff, gamma_lvl[j]);
+                                lam_i[j] = clamp_signed(lam0_int[j] + gd, pr.q_acc);
+                            }
+                        }
+                    }
+
+                    uint64_t pred_obs = 0;
+                    for (int j = 0; j < N; j++) if (hard[j]) pred_obs ^= obs_mask[j];
+                    if (!ok || (pred_obs != true_obs)) total_err++;
+                    sum_iter += total_it;
+                    sum_legs += (legs_started > 0 ? legs_started - 1 : 0);
+                    local_hist[total_it]++;
+                }
+
+                #pragma omp critical
+                {
+                    for (int i = 0; i <= MAX_IT; i++) iter_hist[i] += local_hist[i];
+                }
+            }
+
+            auto pct = [&](double q) -> int {
+                uint64_t target = static_cast<uint64_t>(std::ceil(q * static_cast<double>(total_shots)));
+                uint64_t acc = 0;
+                for (int i = 0; i <= MAX_IT; i++) {
+                    acc += iter_hist[i];
+                    if (acc >= target) return i;
+                }
+                return MAX_IT;
+            };
+
+            double pl = static_cast<double>(total_err) / static_cast<double>(total_shots);
+            double ler_r = 1.0 - std::pow(1.0 - pl, 1.0 / rounds);
+            double lo = 0.0, hi = 1.0; wilson_ci95(total_err, total_shots, lo, hi);
+            double ler_lo = 1.0 - std::pow(1.0 - lo, 1.0 / rounds);
+            double ler_hi = 1.0 - std::pow(1.0 - hi, 1.0 / rounds);
+            double mean_it = static_cast<double>(sum_iter) / static_cast<double>(total_shots);
+            double mean_lg = static_cast<double>(sum_legs) / static_cast<double>(total_shots);
+            double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+
+            std::cout << std::left << std::setw(10) << pr.tag << " " << std::setw(10) << al.tag
+                      << " | err=" << std::setw(4) << total_err
+                      << " | LER/r=" << std::scientific << std::setprecision(3) << ler_r << " [" << ler_lo << "," << ler_hi << "]"
+                      << " | mean=" << std::fixed << std::setprecision(2) << std::setw(5) << mean_it
+                      << " legs=" << std::setprecision(3) << mean_lg
+                      << " | p50=" << std::setw(2) << pct(0.50)
+                      << " p90=" << std::setw(3) << pct(0.90)
+                      << " p99=" << std::setw(3) << pct(0.99)
+                      << " p99.9=" << std::setw(3) << pct(0.999)
+                      << " | " << std::setprecision(1) << elapsed << "s\n";
+
+            csv << std::defaultfloat << p_phys << "," << pr.tag << "," << al.tag << ","
+                << total_shots << "," << total_err << ","
+                << std::scientific << std::setprecision(6) << ler_r << "," << ler_lo << "," << ler_hi << ","
+                << std::fixed << std::setprecision(3) << mean_it << "," << mean_lg << ","
+                << pct(0.50) << "," << pct(0.90) << "," << pct(0.99) << "," << pct(0.999) << ","
+                << std::setprecision(2) << elapsed << "\n";
+            csv.flush();
+        }
+    }
+    return 0;
+}
