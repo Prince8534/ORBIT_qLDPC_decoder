@@ -1,0 +1,19 @@
+# Stim Circuit-Level Cross-Check Results (orbit_core_v6_3b_m3_oms_fast)
+# Date: 2026-12-31
+# Tool: Verilator (--cc --exe --build -O2)
+# Inputs:
+#   - DEMs: e2_e3_v2/e2_data/dem_144_12_12_p{1,2,3}e-03.txt (M=936, N=8784, nnz=30672, R=13, K=12, d=12)
+#   - Graph: v1_core/graph_144.txt (canonical unique 8784/8784 column signature bijection to DEM)
+#   - Priors: exact quantized DEM LLR (lam0 = clamp_acc(llround(llr_j * 2.0)), frac_bits=1, Q_ACC=7)
+#   - Seed: 20261231, 100 pairs (200 shots) per noise point
+#   - Expected errors/shot: p=0.001 -> 13.754, p=0.002 -> 27.443, p=0.003 -> 41.069
+
+=== NO-EE RTL (sp_both_quiet_c disabled) ===
+PASS | p=0.0010 | 200/200 EXACT | MM(conv=0,it=0,hard=0,obs=0,log_err=0) | REF(conv=200/200, log_err=0, unconv=0, ler/rnd=0.000e+00) | RTL(conv=200/200, log_err=0, unconv=0, ler/rnd=0.000e+00) | cyc/shot=1963.5
+PASS | p=0.0020 | 200/200 EXACT | MM(conv=0,it=0,hard=0,obs=0,log_err=0) | REF(conv=199/200, log_err=1, unconv=1, ler/rnd=4.176e-04) | RTL(conv=199/200, log_err=1, unconv=1, ler/rnd=4.176e-04) | cyc/shot=5052.5
+PASS | p=0.0030 | 200/200 EXACT | MM(conv=0,it=0,hard=0,obs=0,log_err=0) | REF(conv=189/200, log_err=11, unconv=11, ler/rnd=4.703e-03) | RTL(conv=189/200, log_err=11, unconv=11, ler/rnd=4.703e-03) | cyc/shot=11816.7
+
+=== UNMODIFIED RTL (sp_both_quiet_c active) ===
+FAIL | p=0.0010 | 192/200 EXACT | MM(conv=0,it=8,hard=3,obs=0,log_err=0) | REF(conv=200/200, log_err=0, unconv=0, ler/rnd=0.000e+00) | RTL(conv=200/200, log_err=0, unconv=0, ler/rnd=0.000e+00) | cyc/shot=1802.7
+FAIL | p=0.0020 | 190/200 EXACT | MM(conv=0,it=8,hard=9,obs=0,log_err=0) | REF(conv=199/200, log_err=1, unconv=1, ler/rnd=4.176e-04) | RTL(conv=199/200, log_err=1, unconv=1, ler/rnd=4.176e-04) | cyc/shot=4874.3
+FAIL | p=0.0030 | 196/200 EXACT | MM(conv=0,it=4,hard=0,obs=0,log_err=0) | REF(conv=189/200, log_err=11, unconv=11, ler/rnd=4.703e-03) | RTL(conv=189/200, log_err=11, unconv=11, ler/rnd=4.703e-03) | cyc/shot=11708.2
