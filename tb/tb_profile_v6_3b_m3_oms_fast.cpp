@@ -169,9 +169,14 @@ int main(int argc, char** argv) {
     Verilated::commandArgs(argc, argv);
     int n_pairs = (argc > 1) ? std::atoi(argv[1]) : 20;
     double p_err = (argc > 2) ? std::atof(argv[2]) : 0.001;
+    std::string graph_path = (argc > 3) ? argv[3] : "graph_144.txt";
+    if (n_pairs <= 0) {
+        std::fprintf(stderr, "Usage: %s <n_pairs> [p_err] [graph_144.txt]\n", argv[0]);
+        return 1;
+    }
 
-    std::ifstream gf("v1_core/graph_144.txt");
-    if (!gf) { std::fprintf(stderr, "Missing v1_core/graph_144.txt\n"); return 1; }
+    std::ifstream gf(graph_path);
+    if (!gf) { std::fprintf(stderr, "Missing %s\n", graph_path.c_str()); return 1; }
     std::vector<int> r_start(ROUNDS + 1, 0), r_len(ROUNDS, 0);
     std::vector<std::vector<int>> chk_vars(M_CHK);
     int tot_ent = 0;
@@ -290,12 +295,15 @@ int main(int argc, char** argv) {
 
     double pair_mean = (double)sum_pair_cyc / n_pairs;
     double amort_shot = pair_mean / 2.0;
-    std::printf("MM(conv=%d,it=%d,hard=%d) | orbit_core_v6_3b_250 (C=2, E=3, B=5, Q_ACC=7, Held-Karp) %d/%d SHOTS EXACT BIT-TRUE | "
-                "p=%.4f | conv=%d/%d | mean_pair_cyc=%.1f | AMORTIZED mean_cyc/shot=%.1f | 0 mismatches\n",
-                mm_conv, mm_it, mm_hard, matched_shots, n_pairs * 2, p_err, conv_cnt, n_pairs * 2, pair_mean, amort_shot);
+    int total_shots = n_pairs * 2;
+    int mismatched_shots = total_shots - matched_shots;
+    const char* status = (mismatched_shots == 0) ? "PASS" : "FAIL";
+    std::printf("%s | MM(conv=%d,it=%d,hard=%d) | orbit_core_v6_3b_m3_oms_fast (C=2, E=3, B=5, Q_MSG=5, Q_ACC=7, oms_leg1) %d/%d SHOTS EXACT | "
+                "p=%.4f | conv=%d/%d | mean_pair_cyc=%.1f | AMORTIZED mean_cyc/shot=%.1f | %d mismatched shots\n",
+                status, mm_conv, mm_it, mm_hard, matched_shots, total_shots, p_err, conv_cnt, total_shots, pair_mean, amort_shot, mismatched_shots);
     std::printf("  P1 issue=%.1f/shot drain=%.1f/shot | P2 issue=%.1f/shot hazard=%.1f/shot drain=%.1f/shot | SYN issue=%.1f/shot drain=%.1f/shot\n",
                 p1_issue/(2.0*n_pairs), p1_drain/(2.0*n_pairs),
                 p2_issue/(2.0*n_pairs), p2_stall/(2.0*n_pairs), p2_drain/(2.0*n_pairs),
                 syn_issue/(2.0*n_pairs), syn_drain/(2.0*n_pairs));
-    return 0;
+    return (mismatched_shots == 0) ? 0 : 1;
 }

@@ -1,13 +1,14 @@
-# ORBIT qLDPC Decoder — Verified Results Frontier (BB144 / ZCU104)
+# ORBIT qLDPC Decoder — Results Frontier & Known Caveats (BB144 / ZCU104)
 
 **Target:** `[[144,12,12]]` (BB144, gross code), AMD Xilinx ZCU104 (`xczu7ev-ffvc1156-2-e`: `230,400` LUTs, `460,800` FFs, `312` BRAM36 tiles, `1,728` DSPs).  
-**Tool:** Vivado `v2025.2` (post-route, `set_param general.maxThreads 8`), `0` DSPs, `0` hold violations across all designs.  
+**Tool:** Vivado `v2025.2` (out-of-context post-route, no I/O delays, `set_param general.maxThreads 8`), `0` DSPs, `0` hold violations across all designs.  
 **Terminology:** `K_col` = color sub-layers per round (distinct from `C=2` 2-shot C-slow interleaving).  
-**Timing-closure note:** All runs below use a `250 MHz` (`4.000 ns`) target clock constraint and are reported at their **achieved post-route `Fmax = 1000 / (4.000 - WNS)`**. Only `v6_2_250` closes `250 MHz` with positive slack (`WNS = +0.001 ns`, `0` failing endpoints).
+**Timing-closure note:** All runs use a `250 MHz` (`4.000 ns`) OOC target clock constraint and are reported at **achieved post-route `Fmax = 1000 / (4.000 - WNS)`**. Only `v6_2_250` closes `250 MHz` (`WNS = +0.001 ns`, `0` failing endpoints).  
+**Power note:** All power and energy values in Section 1 are **Vivado post-route vectorless estimates (Medium confidence)** until SAIF annotation and physical ZCU104 rail measurement.
 
-## 1. ZCU104 Post-Route Hardware Frontier
+## 1. ZCU104 Out-of-Context Post-Route Frontier
 
-| Metric | `v6_m3` (Fallback) | `v6_2_250` | `v6_3b_250` (`M3` base) | `v6_3b_m3_oms_fast` (1× Champ) | **`dual_v6_3b_m3_oms_fast` (2× Champ)** | `v6_3b_m6_fast` (`M6`) | `v6_3c_250` (Discard) | `v6_4_e6` (Abandon) |
+| Metric | `v6_m3` (Fallback) | `v6_2_250` | `v6_3b_250` (`M3` base) | `v6_3b_m3_oms_fast` (1×) | **`dual_v6_3b_m3_oms_fast` (2×)** | `v6_3b_m6_fast` (`M6`) | `v6_3c_250` (Discard) | `v6_4_e6` (Abandon) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **Achieved `Fmax` (MHz)** | `224.27` | **`250.06`** | `241.78` | `235.96` | **`236.18`** | `223.61` | `228.05` | `179.92` |
 | **`WNS` vs 250 MHz (ns)** | `-0.459` | **`+0.001`** | `-0.136` | `-0.238` | **`-0.234`** | `-0.472` | `-0.385` | `-1.558` |
@@ -18,30 +19,33 @@
 | **LUT Logic / LUTRAM** | `74,762 / 8,116` | `72,900 / 8,116` | `71,733 / 7,760` | `75,567 / 7,760` | `141,083 / 15,520` | `80,250 / 8,748` | `76,780 / 7,760` | `154,193 / 8,480` |
 | **FFs (% of 460.8K)** | `28,612` (`6.21%`) | `29,852` (`6.48%`) | `27,413` (`5.95%`) | **`27,194`** (`5.90%`) | `54,440` (`11.81%`) | `30,350` (`6.59%`) | `29,565` (`6.42%`) | `43,325` (`9.40%`) |
 | **RAMB36 / RAMB18** | `32 / 0` (`10.26%`) | `32 / 0` (`10.26%`) | **`20 / 0`** (`6.41%`) | **`20 / 0`** (`6.41%`) | **`40 / 0`** (`12.82%`) | `22 / 0` (`7.05%`) | `20 / 0` (`6.41%`) | `23 / 0` (`7.37%`) |
-| **Total Power (Dyn/Stat)** | `1.385 W` (`0.789/0.596`) | `1.372 W` (`0.776/0.596`) | `1.389 W` (`0.793/0.596`) | **`1.304 W`** (`0.708/0.596`) | **`1.984 W`** (`1.385/0.599`) | `1.417 W` (`0.821/0.596`) | `1.439 W` (`0.843/0.596`) | `1.809 W` (`1.211/0.598`) |
-| **100-Pair cyc/shot** | `1,478.5` | `1,227.1` | `1,241.2` | `1,212.3` | `1,212.3` (per core) | —† | `1,241.2` | `712.8` |
-| **100-Pair Thr (`M rnd/s`)*** | `1.97` | `2.65` | `2.53` | `2.53` | **`5.07`** | —† | `2.39` | `3.28` |
-| **Eff. Lat / Energy (`/rnd`)*** | `0.507 µs` / `0.702 µJ` | `0.377 µs` / `0.518 µJ` | `0.395 µs` / `0.549 µJ` | `0.395 µs` / `0.515 µJ` | **`0.197 µs` / `0.392 µJ`** | —† | `0.419 µs` / `0.602 µJ` | `0.305 µs` / `0.551 µJ` |
+| **Power (vec., Dyn/Stat)** | `1.385 W` (`0.789/0.596`) | `1.372 W` (`0.776/0.596`) | `1.389 W` (`0.793/0.596`) | **`1.304 W`** (`0.708/0.596`) | **`1.984 W`** (`1.385/0.599`) | `1.417 W` (`0.821/0.596`) | `1.439 W` (`0.843/0.596`) | `1.809 W` (`1.211/0.598`) |
+| **100-Pair cyc/shot (kernel only)** | `1,478.5` | `1,227.1` | `1,241.2` | `1,212.3` | `1,212.3` (projected/core) | —† | `1,241.2` | `712.8` |
+| **Kernel Thr (`M rnd/s`)*** | `1.97` | `2.65` | `2.53` | `2.53` | **`5.07`** | —† | `2.39` | `3.28` |
+| **Amort. Time / Energy (`/rnd`)*** | `0.507 µs` / `0.702 µJ` | `0.377 µs` / `0.518 µJ` | `0.395 µs` / `0.549 µJ` | `0.395 µs` / `0.515 µJ` | **`0.197 µs` / `0.392 µJ`** | —† | `0.419 µs` / `0.602 µJ` | `0.305 µs` / `0.551 µJ` |
 
-### Exact Throughput & Energy Formula (`*`)
-- BB144 has `M = 936` Z-check detectors across `72` checks per layer → **`13` Z-check layers** (`936 / 72 = 13`: `12` syndrome rounds + `1` final data-qubit readout round).
-- Effective latency per layer/round: `lat_us = (cyc_per_shot / 13) / (Fmax_MHz × N_cores)`.
-- Throughput: `thr_Mrnd_s = 1 / lat_us`.
-- Energy per layer/round: `energy_uJ = Total_Power_W × lat_us`.
-- Check example (`dual_v6_3b_m3_oms_fast`): `(1212.3 / 13) / (236.18 × 2) = 0.1974 µs/rnd`, `1 / 0.1974 = 5.065 M rnd/s` (`5.07`), `1.984 × 0.1974 = 0.3917 µJ/rnd` (`0.392`).
-- Power values are Vivado vectorless Medium-confidence estimates until SAIF annotation and physical ZCU104 rail measurement.
-- `†` `graph_144.txt` stores `frac_bits=1` LLRs (matching `M3`, not `M6`), so `tb_profile_v6_3b_m6_fast.cpp` scales `lam0 × 2`; rely on the full Stim BB144 sweep in `sim_stim/` for `M6` latency and LER.
-- Stim `p = 0.001` no-EE upper bound (`2.79` mean iters): single `7.48 M rnd/s` (`0.134 µs/rnd`, `0.174 µJ/rnd`), dual `14.97 M rnd/s` (`0.067 µs/rnd`, `0.132 µJ/rnd`).
+### Exact Throughput, Amortized-Time & Verification Caveats (`*`)
+- **Kernel-only cycles (I/O excluded):** Cycle counts come from the single-core Verilator TB (`100` pairs, uniform `p = 0.001` per DEM column) and **exclude** loading syndromes and gammas (`>= 135` write cycles/shot). Dual-core throughput scales single-core by `2×` (no dual-core TB yet).
+- **13-layer BB144 denominator:** BB144 has `M = 936` Z-check detectors across `72` checks per layer → **`13` Z-check layers** (`936 / 72 = 13`: `12` syndrome rounds + `1` final readout round).
+- **Amortized time per layer/round** (NOT single-shot latency): `amort_us = (cyc_per_shot / 13) / (Fmax_MHz × N_cores)`, `thr_Mrnd_s = 1 / amort_us`, `energy_uJ = Total_Power_W × amort_us`. A single 2-shot pair takes `~10.3 µs` on average at `236 MHz` and `p = 0.001` (`2,424.6` cycles).
+- **RTL vs reference-model status (NOT claimed bit-true):**
+  - `v6_m3` passes `200/200` at `p = 0.001`.
+  - `v6_1_ee` introduced sub-layer early exit **`sp_both_quiet_c`** (lines 493–495 & 3179 of `orbit_core_v6_3b_m3_oms_fast.sv`), which is not modeled in the TB C++ reference. As a result, `v6_3b_m3_oms_fast` reports `191/200` (`FAIL`, exit code `1`) at `p = 0.001`.
+  - Temporarily disabling `|| sp_both_quiet_c` restores `200/200` (`conv=0, it=0, hard=0`) at `p = 0.001` (`1,453.5` cyc/shot, showing `sp_both_quiet_c` saves `16.6%` cycles), while a smaller residual divergence remains at `p = 0.002` (`199/200`, `it=1, hard=0`) and `p = 0.003` (`198/200`, `it=0, hard=396`, `conv=197/200`).
+- **Window mode:** `WINDOW_MODE = 0` by default in the evaluated cores.
+- `†` `graph_144.txt` stores `frac_bits=1` LLRs (matching `M3`, not `M6`), so `tb_profile_v6_3b_m6_fast.cpp` scales `lam0 × 2`; rely on the standalone C++ Stim sweep in `sim_stim/` for `M6` LER and tail latency.
 
 ### Key Scaling Finding (`dual_v6_3b_m3_oms_fast` vs `v6_4_e6`)
 - Replicating **2× `E=3`** cores achieves **`+56.26 MHz` (`+31.3%`)** higher `Fmax`, **`6,070` fewer LUTs**, and **`-1.324 ns` better WNS** than widening a single core to `E=6` (`v6_4_e6`).
-- Compared to `2×` single-core `v6_3b_m3_oms_fast`: **`-10,051` LUTs (`-6.03%`)**, **`+0.22 MHz`**, **`1.52×` total power** for **`2.00×` throughput** (`-24.0%` energy/round).
+- Compared to `2×` single-core `v6_3b_m3_oms_fast`: **`-10,051` LUTs (`-6.03%`)**, **`+0.22 MHz`**, **`1.52×` total vectorless power** for **`2.00×` projected throughput** (`-24.0%` energy/round).
 - All top 3 critical paths of `dual_v6_3b_m3_oms_fast` remain strictly inside `u_core0` (zero cross-core paths):
   1. `u_core0/u_sp_meta/rdata_reg[31]/C -> u_core0/gen_mbanks[0].u_marg_b2/rdata_reg[196]/D` (`-0.234 ns`)
   2. `u_core0/gen_pipe_e[0].gen_pipe_p[24].g_cval_r_reg[0][24][2]/C -> u_core0/c2v_meta_wdata_r_reg[341]/D` (`-0.215 ns`)
   3. `u_core0/gen_pipe_e[0].gen_pipe_p[34].g_mval_r_reg[0][34][0]/C -> u_core0/c2v_meta_wdata_r_reg[480]/D` (`-0.213 ns`)
 
-## 2. Stim Circuit-Level BB144 LER & Tail Latency (`M=936, N=8,784, E=30,672, rounds=12, k=12`)
+## 2. Standalone C++ Stim Circuit-Level BB144 LER & Tail Latency (`M=936, N=8,784, E=30,672, rounds=12, k=12`)
+
+*(Measured in the C++ OpenMP Stim model — not yet cross-checked against RTL on identical Stim shots.)*
 
 ### Focused 200K-Shot `p = 0.001` Confirmation (`sim_stim/oms_ci_200k_p1e-03.csv`)
 | Precision / Algo | Shots | Errors | `LER / round` | 95% Wilson CI | Mean Iter | Mean Legs | `p50 / p90 / p99 / p99.9` |
