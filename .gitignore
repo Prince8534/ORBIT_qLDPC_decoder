@@ -1,22 +1,24 @@
-# Vivado / simulator scratch & large binary artifacts
-*.dcp
-*.bit
-*.ltx
-*.wdb
+# Build & simulation artifacts
+*.exe
+*.o
+*.a
+*.d
+obj_*/
+xsim.dir/
+*.pb
 *.jou
-*.log
 *.str
 *.backup.jou
 *.backup.log
-*.dmp
-hs_err_*.dmp
-xsim.dir/
-obj_*/
-.Xil/
-clockInfo.txt
-dfx_runtime.txt
-_archive/
-zcu104_bram_out/
-zcu104_funcsim_saif/
+vivado*.log
+vivado*.jou
+*.vcd
+*.fst
+*.saif
+
+# Python / OS / Editor
 __pycache__/
 *.pyc
+.DS_Store
+Thumbs.db
+.vscode/
