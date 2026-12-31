@@ -2,26 +2,36 @@
 
 **Target:** `[[144,12,12]]` (BB144, gross code), AMD Xilinx ZCU104 (`xczu7ev-ffvc1156-2-e`: `230,400` LUTs, `460,800` FFs, `312` BRAM36 tiles, `1,728` DSPs).  
 **Tool:** Vivado `v2025.2` (post-route, `set_param general.maxThreads 8`), `0` DSPs, `0` hold violations across all designs.  
-**Terminology:** `K_col` = color sub-layers per round (distinct from `C=2` 2-shot C-slow interleaving).
+**Terminology:** `K_col` = color sub-layers per round (distinct from `C=2` 2-shot C-slow interleaving).  
+**Timing-closure note:** All runs below use a `250 MHz` (`4.000 ns`) target clock constraint and are reported at their **achieved post-route `Fmax = 1000 / (4.000 - WNS)`**. Only `v6_2_250` closes `250 MHz` with positive slack (`WNS = +0.001 ns`, `0` failing endpoints).
 
 ## 1. ZCU104 Post-Route Hardware Frontier
 
 | Metric | `v6_m3` (Fallback) | `v6_2_250` | `v6_3b_250` (`M3` base) | `v6_3b_m3_oms_fast` (1× Champ) | **`dual_v6_3b_m3_oms_fast` (2× Champ)** | `v6_3b_m6_fast` (`M6`) | `v6_3c_250` (Discard) | `v6_4_e6` (Abandon) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`Fmax` (MHz)** | `224.27` | **`250.06`** | `241.78` | `235.96` | **`236.18`** | `223.61` | `228.05` | `179.92` |
-| **`WNS` @ 250 MHz (ns)** | `-0.459` | **`+0.001`** | `-0.136` | `-0.238` | **`-0.234`** | `-0.472` | `-0.385` | `-1.558` |
+| **Achieved `Fmax` (MHz)** | `224.27` | **`250.06`** | `241.78` | `235.96` | **`236.18`** | `223.61` | `228.05` | `179.92` |
+| **`WNS` vs 250 MHz (ns)** | `-0.459` | **`+0.001`** | `-0.136` | `-0.238` | **`-0.234`** | `-0.472` | `-0.385` | `-1.558` |
 | **TNS (ns)** | `-2,496.90` | **`0.000`** | `-36.80` | `-239.030` | **`-150.054`** | `-3,137.796` | `-615.187` | `-55,038.746` |
 | **Failing / Total EPs** | `15,927` | **`0 / 115,080`** | `975 / 105,953` | `2,815 / 105,515` | `2,390 / 211,163` | `18,997 / 118,698` | `4,693 / 111,212` | `90,054 / 169,106` |
 | **WHS Hold (ns)** | `+0.028` | `+0.016` | `+0.020` | `+0.019` | `+0.019` | `+0.020` | `+0.010` | `+0.010` |
-| **CLB LUTs (% of 230.4K)** | `82,878` (`35.97%`) | `81,016` (`35.16%`) | **`79,493` (`34.50%`)** | `83,327` (`36.17%`) | **`156,603` (`67.97%`)** | `88,998` (`38.63%`) | `84,540` (`36.69%`) | `162,673` (`70.60%`) |
+| **CLB LUTs (% of 230.4K)** | `82,878` (`35.97%`) | `81,016` (`35.16%`) | **`79,493`** (`34.50%`) | `83,327` (`36.17%`) | **`156,603`** (`67.97%`) | `88,998` (`38.63%`) | `84,540` (`36.69%`) | `162,673` (`70.60%`) |
 | **LUT Logic / LUTRAM** | `74,762 / 8,116` | `72,900 / 8,116` | `71,733 / 7,760` | `75,567 / 7,760` | `141,083 / 15,520` | `80,250 / 8,748` | `76,780 / 7,760` | `154,193 / 8,480` |
-| **FFs (% of 460.8K)** | `28,612` (`6.21%`) | `29,852` (`6.48%`) | `27,413` (`5.95%`) | **`27,194` (`5.90%`)** | `54,440` (`11.81%`) | `30,350` (`6.59%`) | `29,565` (`6.42%`) | `43,325` (`9.40%`) |
-| **RAMB36 / RAMB18** | `32 / 0` (`10.26%`) | `32 / 0` (`10.26%`) | **`20 / 0` (`6.41%`)** | **`20 / 0` (`6.41%`)** | **`40 / 0` (`12.82%`)** | `22 / 0` (`7.05%`) | `20 / 0` (`6.41%`) | `23 / 0` (`7.37%`) |
+| **FFs (% of 460.8K)** | `28,612` (`6.21%`) | `29,852` (`6.48%`) | `27,413` (`5.95%`) | **`27,194`** (`5.90%`) | `54,440` (`11.81%`) | `30,350` (`6.59%`) | `29,565` (`6.42%`) | `43,325` (`9.40%`) |
+| **RAMB36 / RAMB18** | `32 / 0` (`10.26%`) | `32 / 0` (`10.26%`) | **`20 / 0`** (`6.41%`) | **`20 / 0`** (`6.41%`) | **`40 / 0`** (`12.82%`) | `22 / 0` (`7.05%`) | `20 / 0` (`6.41%`) | `23 / 0` (`7.37%`) |
 | **Total Power (Dyn/Stat)** | `1.385 W` (`0.789/0.596`) | `1.372 W` (`0.776/0.596`) | `1.389 W` (`0.793/0.596`) | **`1.304 W`** (`0.708/0.596`) | **`1.984 W`** (`1.385/0.599`) | `1.417 W` (`0.821/0.596`) | `1.439 W` (`0.843/0.596`) | `1.809 W` (`1.211/0.598`) |
-| **100-pair Throughput** | — | — | — | `2.53 M rnd/s` | **`5.06 M rnd/s`** | — | — | — |
-| **100-pair Eff. Lat / Energy** | `0.507 µs` / `0.702 µJ` | `0.377 µs` / `0.518 µJ` | `0.395 µs` / `0.549 µJ` | `0.395 µs` / `0.515 µJ` | **`0.197 µs` / `0.392 µJ`** | — | `0.419 µs` / `0.602 µJ` | `0.305 µs` / `0.551 µJ` |
+| **100-Pair cyc/shot** | `1,478.5` | `1,227.1` | `1,241.2` | `1,212.3` | `1,212.3` (per core) | —† | `1,241.2` | `712.8` |
+| **100-Pair Thr (`M rnd/s`)*** | `1.97` | `2.65` | `2.53` | `2.53` | **`5.07`** | —† | `2.39` | `3.28` |
+| **Eff. Lat / Energy (`/rnd`)*** | `0.507 µs` / `0.702 µJ` | `0.377 µs` / `0.518 µJ` | `0.395 µs` / `0.549 µJ` | `0.395 µs` / `0.515 µJ` | **`0.197 µs` / `0.392 µJ`** | —† | `0.419 µs` / `0.602 µJ` | `0.305 µs` / `0.551 µJ` |
 
-*(Power values are Vivado vectorless Medium-confidence until SAIF activity annotation. Stim `p=0.001` no-EE upper bound at `2.79` mean iters: single `7.48 M rnd/s` / `0.134 µs/rnd` / `0.174 µJ/rnd`, dual `14.97 M rnd/s` / `0.067 µs/rnd` / `0.132 µJ/rnd`.)*
+### Exact Throughput & Energy Formula (`*`)
+- BB144 has `M = 936` Z-check detectors across `72` checks per layer → **`13` Z-check layers** (`936 / 72 = 13`: `12` syndrome rounds + `1` final data-qubit readout round).
+- Effective latency per layer/round: `lat_us = (cyc_per_shot / 13) / (Fmax_MHz × N_cores)`.
+- Throughput: `thr_Mrnd_s = 1 / lat_us`.
+- Energy per layer/round: `energy_uJ = Total_Power_W × lat_us`.
+- Check example (`dual_v6_3b_m3_oms_fast`): `(1212.3 / 13) / (236.18 × 2) = 0.1974 µs/rnd`, `1 / 0.1974 = 5.065 M rnd/s` (`5.07`), `1.984 × 0.1974 = 0.3917 µJ/rnd` (`0.392`).
+- Power values are Vivado vectorless Medium-confidence estimates until SAIF annotation and physical ZCU104 rail measurement.
+- `†` `graph_144.txt` stores `frac_bits=1` LLRs (matching `M3`, not `M6`), so `tb_profile_v6_3b_m6_fast.cpp` scales `lam0 × 2`; rely on the full Stim BB144 sweep in `sim_stim/` for `M6` latency and LER.
+- Stim `p = 0.001` no-EE upper bound (`2.79` mean iters): single `7.48 M rnd/s` (`0.134 µs/rnd`, `0.174 µJ/rnd`), dual `14.97 M rnd/s` (`0.067 µs/rnd`, `0.132 µJ/rnd`).
 
 ### Key Scaling Finding (`dual_v6_3b_m3_oms_fast` vs `v6_4_e6`)
 - Replicating **2× `E=3`** cores achieves **`+56.26 MHz` (`+31.3%`)** higher `Fmax`, **`6,070` fewer LUTs**, and **`-1.324 ns` better WNS** than widening a single core to `E=6` (`v6_4_e6`).
