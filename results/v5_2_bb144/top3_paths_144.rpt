@@ -1,0 +1,25 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date              : Mon Dec 28 18:12:43 2026
+| Host              : ps running 64-bit major release  (build 9200)
+| Command           : report_timing -max_paths 3 -nworst 1 -delay_type max -path_type summary -file results/v5_2_bb144/top3_paths_144.rpt
+| Design            : orbit_core_v5_2
+| Device            : xczu7ev-ffvc1156
+| Speed File        : -2  PRODUCTION 1.30 05-15-2022
+| Design State      : Physopt postRoute
+| Temperature Grade : E
+--------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Startpoint                     Endpoint                       Slack(ns)     
+----------------------------------------------------------------------------
+rd_pat_r_reg[0][0]/C           rd_sb_r_reg[1][1]/D            -0.212        
+s1b_marg_row_r_reg[2][11]/C    gen_pipe_e[2].gen_pipe_p[21].g_mcur_r_reg[2][21][3]/D
+                                                              -0.212        
+s1b_marg_row_r_reg[1][262]/C   gen_pipe_e[1].gen_pipe_p[16].g_mval_r_reg[1][16][6]/D
+                                                              -0.212        
+
+
+

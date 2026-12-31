@@ -1,0 +1,55 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Sun Dec 27 13:28:25 2026
+| Host         : ps running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 2 -file results/v4_bb144/util_hier_144.rpt
+| Design       : orbit_core_v4
+| Device       : xczu7ev-ffvc1156-2-e
+| Speed File   : -2
+| Design State : Fully Placed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------+-----------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+|         Instance         |               Module              | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | URAM | DSP Blocks |
++--------------------------+-----------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+| orbit_core_v4            |                             (top) |     367296 |     367296 |       0 |    0 | 32834 |    193 |     14 |    0 |          0 |
+|   (orbit_core_v4)        |                             (top) |     136232 |     136232 |       0 |    0 | 32834 |      0 |     14 |    0 |          0 |
+|   gen_cbanks[0].u_c2v_e  |    orbit_sram_sdp__parameterized0 |       5619 |       5619 |       0 |    0 |     0 |      5 |      0 |    0 |          0 |
+|   gen_cbanks[1].u_c2v_e  |  orbit_sram_sdp__parameterized0_0 |       5525 |       5525 |       0 |    0 |     0 |      5 |      0 |    0 |          0 |
+|   gen_cbanks[2].u_c2v_e  |  orbit_sram_sdp__parameterized0_1 |       5526 |       5526 |       0 |    0 |     0 |      5 |      0 |    0 |          0 |
+|   gen_cbanks[3].u_c2v_e  |  orbit_sram_sdp__parameterized0_2 |       5530 |       5530 |       0 |    0 |     0 |      5 |      0 |    0 |          0 |
+|   gen_cbanks[4].u_c2v_e  |  orbit_sram_sdp__parameterized0_3 |       5532 |       5532 |       0 |    0 |     0 |      5 |      0 |    0 |          0 |
+|   gen_cbanks[5].u_c2v_e  |  orbit_sram_sdp__parameterized0_4 |       5595 |       5595 |       0 |    0 |     0 |      5 |      0 |    0 |          0 |
+|   gen_mbanks[0].u_marg_b |                    orbit_sram_sdp |       4718 |       4718 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[0].u_snap_b |                  orbit_sram_sdp_5 |        101 |        101 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[1].u_marg_b |                  orbit_sram_sdp_6 |       5616 |       5616 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[1].u_snap_b |                  orbit_sram_sdp_7 |        823 |        823 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[2].u_marg_b |                  orbit_sram_sdp_8 |       5299 |       5299 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[2].u_snap_b |                  orbit_sram_sdp_9 |        103 |        103 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[3].u_marg_b |                 orbit_sram_sdp_10 |       9435 |       9435 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[3].u_snap_b |                 orbit_sram_sdp_11 |       3556 |       3556 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[4].u_marg_b |                 orbit_sram_sdp_12 |       5299 |       5299 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[4].u_snap_b |                 orbit_sram_sdp_13 |        103 |        103 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[5].u_marg_b |                 orbit_sram_sdp_14 |       5305 |       5305 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[5].u_snap_b |                 orbit_sram_sdp_15 |        100 |        100 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[6].u_marg_b |                 orbit_sram_sdp_16 |       5301 |       5301 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[6].u_snap_b |                 orbit_sram_sdp_17 |        101 |        101 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[7].u_marg_b |                 orbit_sram_sdp_18 |       8822 |       8822 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[7].u_snap_b |                 orbit_sram_sdp_19 |       3574 |       3574 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[8].u_marg_b |                 orbit_sram_sdp_20 |      68145 |      68145 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   gen_mbanks[8].u_snap_b |                 orbit_sram_sdp_21 |      50581 |      50581 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   u_lam0_sram            |    orbit_sram_sdp__parameterized1 |      16129 |      16129 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
+|   u_lam_sram             | orbit_sram_sdp__parameterized1_22 |       4626 |       4626 |       0 |    0 |     0 |      8 |      0 |    0 |          0 |
++--------------------------+-----------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+
+
