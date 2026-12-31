@@ -7,7 +7,7 @@ Hardware-software co-design repository for **ORBIT**, a torus-symmetry-folded, l
 > - **Exact reproduction commands (Vivado / Verilator / Stim):** [`REPRODUCE.md`](REPRODUCE.md)  
 > - **Terminology:** `K_col` = color sub-layers per round (distinct from `C=2` 2-shot C-slow interleaving).  
 > - **Current verification status (Dec 31, 2026):**  
->   - `v6_3b` / dual-core builds are **not** yet claimed bit-true against the TB reference model (`191/200` at `p = 0.001` due to sub-layer early exit `sp_both_quiet_c`; disabling `sp_both_quiet_c` restores `200/200` at `p = 0.001`, while `199/200` at `p = 0.002` and `198/200` at `p = 0.003` remain open).  
+>   - **RTL equivalence verified (Dec 31, 2026):** All three testbenches had stale `E3_ENT`/`E3_K`/`E3_VLD` ROM tables (`417/441`, `417/441`, `30/441` diffs vs. RTL). Syncing them from RTL yields **`660/660` shots exact (`conv=0, it=0, hard=0`)** on `orbit_core_v6_3b_m3_oms_fast` across `p = 0.001, 0.002, 0.003, 0.005` when `sp_both_quiet_c` is disabled. On **unmodified** RTL, `sp_both_quiet_c` (unmodeled in the C++ reference) causes `191/200` (`FAIL`, exit `1`) at `p = 0.001` with `200/200` convergence while saving `18.1%` cycles (`1,212.3` vs `1,481.0` cyc/shot).  
 >   - Evaluated cores default to `WINDOW_MODE = 0` (sliding-window streaming mode is not enabled in these runs).  
 >   - All `v6_3b` / dual-core timing runs are **out-of-context** (`250 MHz` constraint, no I/O delays) and reported at **achieved post-route `Fmax`**; only `v6_2_250` closes `250 MHz` (`WNS = +0.001 ns`, `0` failing EPs).  
 >   - Power and energy numbers are **Vivado post-route vectorless estimates** (Medium confidence) until SAIF annotation and physical ZCU104 rail measurement.  

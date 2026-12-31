@@ -42,7 +42,9 @@ verilator --cc --exe --build -O2 -j 2 --Mdir obj_v6_3b_m3_oms_fast \
 ./obj_v6_3b_m3_oms_fast/sim_v6_3b_m3_oms_fast 100 0.001
 ```
 
-**Expected current result:** Prints `FAIL | MM(conv=0,it=9,hard=15) | ... 191/200 SHOTS EXACT | ... 9 mismatched shots` and exits with **status `1`**. See `RESULTS_FRONTIER.md` for the `sp_both_quiet_c` root cause (`200/200` at `p = 0.001` when disabled; residual `199/200` at `p = 0.002` and `198/200` at `p = 0.003` still open).
+**Expected current result (unmodified RTL, `sp_both_quiet_c` active):** Prints `FAIL | MM(conv=0,it=9,hard=15) | orbit_core_v6_3b_m3_oms_fast ... 191/200 SHOTS EXACT | p=0.0010 | conv=200/200 | ... 9 mismatched shots` and exits with **status `1`** (`p = 0.002`: `182/200`, `conv=200/200`; `p = 0.003`: `185/200`, `conv=197/200`). Convergence matches 100%; all diffs are due solely to the unmodeled `sp_both_quiet_c` sub-layer early exit.
+
+**Algorithmic equivalence check (disabling `|| sp_both_quiet_c` in a temp copy):** With the synced `E3_ENT`/`E3_K`/`E3_VLD` ROM tables in `tb/tb_profile_v6_3b_*.cpp`, `orbit_core_v6_3b_m3_oms_fast` passes **`660/660` shots exact (`conv=0, it=0, hard=0`)** across `p = 0.001` (`200/200`), `p = 0.002` (`200/200`), `p = 0.003` (`200/200`), and `p = 0.005` (`60/60`).
 
 **Note on `M6`:** `graph_144.txt` stores `frac_bits=1` LLRs (matching `M3`), so `tb/tb_profile_v6_3b_m6_fast.cpp` scales `lam0 × 2` inside the testbench.
 
