@@ -1,24 +1,24 @@
-# Build & simulation artifacts
-*.exe
+# Build & simulation outputs
+obj_dir*/
 *.o
 *.a
-*.d
-obj_*/
-xsim.dir/
-*.pb
-*.jou
-*.str
-*.backup.jou
-*.backup.log
-vivado*.log
-vivado*.jou
-*.vcd
-*.fst
-*.saif
-
-# Python / OS / Editor
+*.exe
+*.out
 __pycache__/
 *.pyc
-.DS_Store
-Thumbs.db
-.vscode/
+
+# Vivado artifacts
+*.dcp
+*.jou
+*.log
+*.str
+*.pb
+*.pb.*
+.Xil/
+vivado*.backup.*
+*.bit
+*.ltx
+
+# Large archives / scratch
+*.zip
+*.tmp

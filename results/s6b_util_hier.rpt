@@ -1,0 +1,51 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Sat Jan  2 14:58:50 2027
+| Host         : ps running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file zcu104_s6_reports/s6b_util_hier.rpt
+| Design       : orbit_core_s6
+| Device       : xczu7ev-ffvc1156-2-e
+| Speed File   : -2
+| Design State : Physopt postRoute
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-------------------------------+-----------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+|            Instance           |               Module              | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | URAM | DSP Blocks |
++-------------------------------+-----------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+| orbit_core_s6                 |                             (top) |      84023 |      76263 |    7760 |    0 | 34719 |     17 |      0 |    0 |          0 |
+|   (orbit_core_s6)             |                             (top) |      57364 |      57364 |       0 |    0 | 28040 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[0].u_marg_b      |                    orbit_sram_sdp |        618 |         42 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[0].u_marg_b2     |                  orbit_sram_sdp_2 |       1353 |        777 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[1].u_marg_b      |                  orbit_sram_sdp_3 |       1675 |       1099 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[1].u_marg_b2     |                  orbit_sram_sdp_4 |        576 |          0 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[2].u_marg_b      |                  orbit_sram_sdp_5 |        623 |         47 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[2].u_marg_b2     |                  orbit_sram_sdp_6 |       1369 |        793 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[3].u_marg_b      |                  orbit_sram_sdp_7 |       2706 |       2130 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[3].u_marg_b2     |                  orbit_sram_sdp_8 |       2939 |       2363 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[4].u_marg_b      |                  orbit_sram_sdp_9 |       1936 |       1360 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_mbanks[4].u_marg_b2     |                 orbit_sram_sdp_10 |       2395 |       1819 |     576 |    0 |   504 |      0 |      0 |    0 |          0 |
+|   gen_sp_buf[0].u_sp_c2v_sign |    orbit_sram_sdp__parameterized2 |         93 |          5 |      88 |    0 |    72 |      0 |      0 |    0 |          0 |
+|   gen_sp_buf[0].u_sp_vn       |    orbit_sram_sdp__parameterized1 |        994 |        666 |     328 |    0 |   240 |      0 |      0 |    0 |          0 |
+|   gen_sp_buf[1].u_sp_c2v_sign | orbit_sram_sdp__parameterized2_11 |        101 |         13 |      88 |    0 |    72 |      0 |      0 |    0 |          0 |
+|   gen_sp_buf[1].u_sp_vn       | orbit_sram_sdp__parameterized1_12 |       1037 |        717 |     320 |    0 |   240 |      0 |      0 |    0 |          0 |
+|   gen_sp_buf[2].u_sp_c2v_sign | orbit_sram_sdp__parameterized2_13 |         93 |          5 |      88 |    0 |    72 |      0 |      0 |    0 |          0 |
+|   gen_sp_buf[2].u_sp_vn       | orbit_sram_sdp__parameterized1_14 |        948 |        660 |     288 |    0 |   240 |      0 |      0 |    0 |          0 |
+|   u_c2v_meta                  |    orbit_sram_sdp__parameterized4 |        640 |          0 |     640 |    0 |   560 |      0 |      0 |    0 |          0 |
+|   u_lam0_sram                 |    orbit_sram_sdp__parameterized3 |       1939 |       1939 |       0 |    0 |     0 |      7 |      0 |    0 |          0 |
+|   u_lam_sram                  | orbit_sram_sdp__parameterized3_15 |       2337 |       2337 |       0 |    0 |     0 |      7 |      0 |    0 |          0 |
+|   u_sp_gvld                   |    orbit_sram_sdp__parameterized6 |         94 |         46 |      48 |    0 |    40 |      0 |      0 |    0 |          0 |
+|   u_sp_meta                   |    orbit_sram_sdp__parameterized5 |       2131 |       2019 |     112 |    0 |   103 |      0 |      0 |    0 |          0 |
++-------------------------------+-----------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+
