@@ -55,7 +55,7 @@ All figures below are verified directly from **Vivado post-route ZCU104 reports*
 - **Latency (µs @ `245.04 MHz`):** `mean = 6.491` | `p50 = 4.087` | `p90 = 8.625` | `p95 = 29.099` | **`p99 = 37.767`** | `p99.9 = 167.499` | `max = 167.499`.
 - **Iterations / shot:** `mean = 3.528` | `p50 = 3` | **`p99 = 22`** | `p99.9 = 120` | `max = 120`.
 
-### Single-Core RingBP-Style Table IV Deadline / Buffer Matrix (`1` win / `8.0 µs`, `2` win/pair, `ρ = 0.811`)
+### Single-Core Streaming Deadline / Buffer Matrix (`1` win / `8.0 µs`, `2` win/pair, `ρ = 0.811`)
 
 | `D` (µs) | `B` (windows) | Truncated Shots (`%`) | Overflow Shots (`%`) | Worst-Case `LER/rnd` | `mean_q` (µs) | `p99_q` (µs) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -107,9 +107,3 @@ Cycle rate matched within noise (`4,516.4` vs. `4,583.2` cyc/shot). **CLEARED** 
 ## 6. Published Reference Context
 
 - **Maurer et al. (`arXiv:2510.21600`, XCVU19P FPGA):** `2.11 M` LUTs (`25.1×` ORBIT `s6b`), `0.54 M` FFs (`15.6×`), `58.0 W` (`42.9×`), `12 ns` clk, `2 cyc/it` (`24 ns/it`), `1.39 µJ/it`.
-- **RingBP (`arXiv:2611.38841v1`, `22 nm / 7 nm` ASIC logic synthesis, NO P&R, NO FPGA):**
-  - Flooding (`OLD` + `NEW` rotating FF tori), `int4.2.8`, `80/60` iters/leg, `R = 60`, `S = 3`, `1.05 ns` (`22 nm`) / `1.00 ns` (`7 nm`) clk.
-  - `P=1` (`22 nm`): `73 cyc/it`, `128K` FFs, `0.364 mm²`, `174 mW`, `1.02 / 3.38 µs` (`mean / p99`, `12.2` mean iters).
-  - `P=4` (`22 nm`): `19 cyc/it`, `143K` FFs, `0.556 mm²`, `279 mW`, `0.27 / 0.89 µs`.
-  - `P=12` (`22 nm`): `7 cyc/it`, `182K` FFs, `1.019 mm²`, `497 mW`, `0.11 / 0.33 µs` (`7 nm`: `0.168 mm²`, `282 mW`); `41–49%` of `22 nm` power is clock network switching tori.
-  - Streaming LER (no deadline, 75 rounds): `1.9×10⁻⁷` / `6.3×10⁻⁶` / `1.1×10⁻⁴` per round at `p = 1, 2, 3×10⁻³`.

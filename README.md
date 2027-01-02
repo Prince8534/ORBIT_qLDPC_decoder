@@ -19,7 +19,7 @@ ORBIT is a torus-symmetry-folded, layered (`K_col = 2`), sliding-window (`WIN_W 
 | **On-Chip 64-bit Galois LFSR** | **McNemar `p = 0.3323` PASS** | `N = 3,000` paired RTL shots (`p = 0.0020`), `-3` RAMB36 (`20 → 17`), `0` host `gamma_we` cycles |
 | **Min-Syn-Weight Fallback (Exp. #1)** | **`4.43–7.00×` LER reduction** | Zero extra iterations (`p = 0.001`: `31 → 7` errors @ `R=5`, `7 → 1` @ `R=40`) |
 
-Full experimental tables, hierarchical LUT breakdowns, top-5 critical timing paths, Table IV deadline/buffer matrix, and RingBP comparison context are in **[`RESULTS.md`](RESULTS.md)**.
+Full experimental tables, hierarchical LUT breakdowns, top-5 critical timing paths, and the streaming deadline/buffer matrix are in **[`RESULTS.md`](RESULTS.md)**.
 
 ---
 
@@ -35,7 +35,7 @@ ORBIT_qLDPC_decoder/
 │   ├── orbit_full_rom_144.svh# Exact BB144 torus shift ROM
 │   └── orbit_color_k2_144.svh# K_col = 2 layered coloring schedule
 ├── tb/
-│   ├── tb_s6b_1m_deadline.cpp# Multi-threaded Verilator 1M-shot + Table IV deadline/buffer runner
+│   ├── tb_s6b_1m_deadline.cpp# Multi-threaded Verilator 1M-shot + streaming deadline/buffer runner
 │   ├── tb_mcnemar_shot.cpp   # Paired McNemar RTL testbench (LFSR=1 vs BRAM gamma_we)
 │   ├── tb_stim_s6_bench.cpp  # Real Stim DEM streaming benchmark (C = 8)
 │   └── tb_winmode_s6.cpp     # Sliding-window functional regression testbench
@@ -50,4 +50,3 @@ ORBIT_qLDPC_decoder/
 1. **Single-core bottleneck:** `s6b` executes `24` sub-layers serially (`~446 cyc/iter` including overhead), giving `ρ = 0.811` and `6.35%` deadline truncations at `D = 32 µs` on a single core (`T_rnd = 1.0 µs`). Adding a `576`-bit/slot ping-pong syndrome shadow (`s7`) hit P&R routing noise (`238.04 MHz`, `1.613 W`) and was shelved.
 2. **Where the `84,023` LUTs actually sit:** Hierarchical post-route analysis showed **`90.8%` (`76,263`) are Logic LUTs** (with `57,364` in top-level datapath/barrel-shifter logic) and only **`9.2%` (`7,760`) are LUTRAMs** — while **`295 / 312` BRAM36 tiles sit idle**.
 3. **Algorithmic findings:** Across `35,000` real Stim DEM shots, **best-so-far minimum-syndrome-weight fallback** reduced LER by `4.43–7.00×` at `p = 0.001` with zero extra iterations, whereas `S > 1` produced identical `conv%` and `obs_err` to `S = 1` while inflating `mean_it` by `1.7–5.8×`.
-4. **Relationship to RingBP (`arXiv:2611.38841v1`):** RingBP explores *flooding*, base-in-space rotating FF tori on `22 nm / 7 nm` ASIC logic synthesis (`1.00–1.05 ns` clk, no P&R). ORBIT v1 provides the orthogonal *layered*, group-in-space, SRAM/BRAM-banked, post-routed FPGA counterpart (`1.352 W`, `0` DSPs).
